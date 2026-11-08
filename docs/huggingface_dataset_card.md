@@ -40,20 +40,28 @@ Parquet ont été générés localement.
 En cas de réutilisation, citer **RTE / ODRÉ**, le jeu source et sa licence ;
 ne pas présenter ces données transformées comme un produit officiel de RTE.
 
-## Périmètre et organisation
+## Périmètre et organisation — préparation de v1.1.0
 
-La première version prévue (**v1.0.0**) correspond au jeu historique
-**janvier à mars 2025**, pour **12 régions métropolitaines hors Corse**.
-La collecte historique de référence contient **36 fichiers Parquet** et
-**51 816 observations** après nettoyage. Les versions ultérieures peuvent
-ajouter des mois et des fichiers.
+**Cette Dataset Card du dépôt GitHub décrit la version annuelle
+`v1.1.0` à publier ; le tag `v1.1.0` n'existe pas encore sur Hugging
+Face au moment de cette mise à jour documentaire.** La version historique
+`v1.0.0` déjà publiée n'est pas modifiée.
 
-- **Format :** Parquet avec compression Snappy, un fichier par région et mois.
-- **Dossier dans le Hub :** `data/` ; split technique unique `train`
-  (ce n'est pas un jeu d'entraînement supervisé).
-- **Granularité :** observation régionale à pas de 30 minutes.
-- **Identifiant logique :** `(code_insee_region, date_heure)` ; timestamp
-  normalisé en UTC.
+| Version | Dates | Parquet | Observations après nettoyage | État |
+| --- | --- | ---: | ---: | --- |
+| `v1.0.0` | Janvier–mars 2025 | 36 | 51 816 | Publiée |
+| `v1.1.0` (préparée) | Janvier–décembre 2025 | **144** | **210 216** | Publication à venir |
+
+La version annuelle couvre **12 régions métropolitaines hors Corse**,
+avec un Parquet par région et mois. Elle correspond à **210 240 lignes
+brutes**, dont **24 lignes** retirées lors du nettoyage des heures locales
+inexistantes.
+
+- **Format :** Parquet, compression Snappy, un fichier par région et mois.
+- **Hub :** dossier `data/` ; split technique unique `train`
+  (il ne s'agit pas d'un jeu d'entraînement supervisé).
+- **Granularité :** pas nominal de 30 minutes par région.
+- **Clé logique :** `(code_insee_region, date_heure)`, instant UTC.
 
 ## Colonnes
 
@@ -88,31 +96,37 @@ Parquet → PostgreSQL et Hugging Face Hub**.
 - Nettoyage de textes, conversion des dates et timestamps, typage numérique.
 - Exclusion des **créneaux horaires locaux inexistants** (02:00 et 02:30
   le jour du passage à l'heure d'été en France métropolitaine).
-  En mars 2025, cela représente **deux observations exclues par région**.
+  En mars 2025, cela représente **deux observations exclues par région**,
+  soit 24 lignes pour les 12 régions.
 - Les valeurs absentes ou impossibles à convertir sont conservées comme
   valeurs manquantes, lorsque la transformation le prévoit.
 - La donnée source n'est **jamais modifiée** dans `data/raw/`.
-- Les données ne décrivent pas la Corse, et la version initiale est limitée
-  à janvier–mars 2025. L'utilisateur doit consulter RTE pour les dernières
-  révisions et les périodes absentes.
+- La Corse est exclue. La version initiale `v1.0.0` reste limitée à
+  janvier–mars 2025 ; la nouvelle `v1.1.0` est prévue pour
+  janvier–décembre 2025. Consulter RTE pour les révisions et périodes absentes.
 - La fiabilité et les conditions de qualification (« consolidées » /
   « définitives ») sont définies par RTE ; la colonne `nature` est conservée.
 
 ## Chargement et version
 
-Après publication et avec les droits d'accès au **dépôt privé**, on peut
-charger la version taguée :
+**Après publication effective** de `v1.1.0`, la version annuelle pourra
+être chargée avec la bibliothèque de lecture optionnelle `datasets` :
 
 ```python
 from datasets import load_dataset
 
-ds = load_dataset("UTILISATEUR/NOM_DATASET", revision="v1.0.0", token=True)
+ds = load_dataset(
+    "YlanHARRAULT/rte-eco2mix-regional-2025",
+    revision="v1.1.0",
+    token=True,  # seulement si l'accès au dataset nécessite une authentification
+)
 print(ds["train"].num_rows)
 ```
 
-Remplacer `UTILISATEUR/NOM_DATASET` par le vrai identifiant publié.
-Le dépôt reste privé pendant le développement ; la visibilité publique
-éventuelle devra être décidée explicitement.
+**L'exemple ne prouve pas que `v1.1.0` est disponible à ce stade.**
+Seule `v1.0.0` a été confirmée comme publiée. La visibilité du dépôt
+(private ou publique) doit être vérifiée avant l'envoi : le script
+actuel refuse la publication vers un dépôt déjà public.
 
 ## Références
 

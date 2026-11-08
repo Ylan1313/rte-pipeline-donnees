@@ -16,7 +16,7 @@ data/processed/eco2mix_*.parquet         <-- sortie typée, compression Snappy
         | psycopg / COPY + UPSERT            | HfApi.upload_folder
         v                                   v
 PostgreSQL / Supabase                      Hugging Face Hub
-public.rte_eco2mix                         dataset privé, README + v1.0.0
+public.rte_eco2mix                         HF : v1.0.0 publiée ; v1.1.0 à publier
         |
         v
 Analyses SQL et index (EXPLAIN ANALYZE)
@@ -30,11 +30,14 @@ stockés localement, indépendamment des services externes.
 
 - **Source :** [ODRÉ / RTE, éCO2mix régional consolidé et définitif](https://odre.opendatasoft.com/explore/dataset/eco2mix-regional-cons-def/).
 - **API :** `https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-cons-def/records`.
-- **Historique codé :** janvier, février et mars 2025.
+- **Historique codé :** janvier, février et mars 2025 ;
+  **extension incrémentale validée :** avril–décembre 2025.
 - **Régions :** codes INSEE `11 24 27 28 32 44 52 53 75 76 84 93`
   (France métropolitaine hors Corse).
 - **Granularité attendue :** une observation par région toutes les 30 minutes.
-- **Référence observée :** 51 816 lignes transformées / 36 fichiers.
+- **Référence historique publiée `v1.0.0` :** 51 816 lignes / 36 Parquet.
+- **Extension annuelle en préparation `v1.1.0` :** 210 216 lignes /
+  144 Parquet, confirmées localement et dans Supabase le 8 novembre 2026.
 
 La source peut évoluer : les volumes historiques ne doivent pas devenir
 des assertions universelles sur de futures réponses de l'API.
@@ -161,8 +164,9 @@ sur ce tag. La version **`v1.0.0`** de référence a été publiée sur
 **La version d'un dataset et le commit du code sont deux choses distinctes.**
 Les Parquet ne sont pas ajoutés au dépôt GitHub. Une nouvelle version
 requiert un **nouveau tag** et une **Dataset Card cohérente avec les
-périodes réellement présentes** ; la publication n'est pas planifiée
-automatiquement.
+périodes réellement présentes**. La Card GitHub prépare `v1.1.0` ;
+le tag correspondant n'a pas encore été publié. Le script actuel refuse
+d'écrire vers un dépôt HF public, et la publication n'est pas automatique.
 
 ## 9. Tests et périmètre des validations
 
@@ -174,8 +178,11 @@ automatiquement.
 | `tests/test_load_postgres.py` | Préparation du chargement / colonnes / doublons | Tests hors ligne |
 | `tests/test_publish_hf.py` | Préparation et simulation Hub, dépôts privés / tags | Tests hors ligne |
 
-Les essais réels Supabase (51 816 lignes) et Hugging Face (36 fichiers,
-tag `v1.0.0`) sont **complémentaires** aux tests automatisés.
+Les essais réels ont validé **51 816 lignes** initialement sur Supabase,
+puis **210 216 lignes** après extension annuelle. La publication
+Hugging Face confirmée reste **`v1.0.0` (36 fichiers)** ; `v1.1.0`
+(144 fichiers) est encore à publier. Les **17 tests pytest** sont passés
+le 8 novembre 2026 sur le périmètre annuel.
 La validation finale sur une installation entièrement vierge reste
 à réaliser ; aucun chiffre de temps ou de taux de réussite n'est
 inventé au-delà des mesures déjà consignées.

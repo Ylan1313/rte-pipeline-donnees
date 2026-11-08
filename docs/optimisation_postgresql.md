@@ -1,5 +1,11 @@
 # Mesures de performance PostgreSQL — RTE éCO2mix
 
+**Périmètre historique :** les temps et plans ci-dessous ont été mesurés
+le **6 novembre 2026** sur **51 816 lignes** (janvier–mars 2025).
+Le jeu a été étendu ensuite à **210 216 lignes** pour l'année 2025
+et chargé sur Supabase le **8 novembre 2026** ; **aucune mesure
+`EXPLAIN ANALYZE` nouvelle n'est revendiquée sur ce volume annuel**.
+
 ## Objectif et périmètre
 
 Documenter des mesures **réelles** obtenues avec `EXPLAIN (ANALYZE, BUFFERS)`

@@ -53,9 +53,8 @@ qu'elles restent accessibles, mais ce n'est pas une sauvegarde garantie.
 (Get-ChildItem .\data\processed -Filter '*.parquet' | Measure-Object).Count
 ```
 
-La seconde commande renvoie **36** si les seuls 36 fichiers de référence
-(janvier–mars 2025) sont présents. Un autre total peut être normal après
-l'ajout de nouvelles périodes.
+La seconde commande renvoie **36** pour janvier–mars 2025 ou **144** pour
+l'année 2025 complète. Un autre total invite à vérifier les périodes présentes.
 
 **Si les JSONL sont absents**, commencer à l'étape 3. Si tous les Parquet
 sont déjà là et valides, passer aux tests (étape 5) puis aux services externes.
@@ -99,6 +98,22 @@ un sémaphore de **5 requêtes concurrentes**, **3 tentatives** avec attente
 exponentielle et fichiers/checkpoints pour la reprise. Les JSON Lines
 sont conservés **bruts** dans `data/raw/`.
 
+### Rattrapage de neuf mois : avril à décembre 2025
+
+Le script `collect_all.py` ne collecte que janvier–mars. Pour étendre
+l'historique à l'année entière, **uniquement si l'état incrémental part
+de mars 2025** :
+
+```powershell
+py scripts\ingest\collect_incremental.py --nb-mois 9
+```
+
+La collecte des 9 mois a réussi le **8 novembre 2026**, pour les
+12 régions (108 périodes région/mois supplémentaires). Après ce rattrapage,
+le fichier local `data/raw/collect_incremental_state.json` doit indiquer
+`2025-12`. **Ne pas relancer cette commande sur un état déjà à décembre
+2025 : elle passerait aux mois suivants disponibles.**
+
 ## 4. Transformer les JSON Lines en Parquet
 
 ```powershell
@@ -113,9 +128,10 @@ Nettoyages : textes, dates, UTC, champs numériques et valeurs manquantes ;
 suppression des créneaux locaux **02:00–02:59 inexistants** lors du passage
 à l'heure d'été. Il ne modifie pas `data/raw/`.
 
-Pour le jeu de référence : **36 Parquet, 51 816 observations**, contre
-51 840 observations brutes avant les 24 heures locales inexistantes
-(2 par région). Vérifier :
+Pour **janvier–décembre 2025** : **144 Parquet, 210 216 observations**
+après nettoyage des **210 240 observations brutes** (24 horaires inexistants
+retirés). La version historique de janvier–mars représente 36 Parquet
+et 51 816 observations. Vérifier :
 
 ```powershell
 (Get-ChildItem .\data\processed -Filter '*.parquet' | Measure-Object).Count
@@ -126,7 +142,7 @@ Pour le jeu de référence : **36 Parquet, 51 816 observations**, contre
 Après la collecte et la transformation historiques :
 
 ```powershell
-py -m pytest -v
+py -m pytest tests -v
 ```
 
 Les contrôles couvrent la collecte pilote JSONL, la cohérence des Parquet,
@@ -196,9 +212,10 @@ SELECT COUNT(*) AS nb_observations,
 FROM public.rte_eco2mix;
 ```
 
-Le résultat de référence était **51 816 observations et 12 régions**.
-Si Supabase contient déjà ces données et que rien n'a changé, **inutile
-de les recharger après un nouveau téléchargement ZIP**.
+**Résultat sur Supabase le 8 novembre 2026 : 210 216 observations et
+12 régions**, pour janvier–décembre 2025. La version historique de
+janvier–mars contenait 51 816 lignes. Si les données du périmètre souhaité
+sont déjà présentes, inutile de les recharger après un nouveau ZIP.
 
 ## 7. Analyses SQL et index
 
@@ -218,24 +235,28 @@ contient également une commande `CREATE INDEX` :
 **ne pas exécuter ce fichier entier d'un seul coup**.
 Lire d'abord le [compte rendu des plans d'exécution](optimisation_postgresql.md).
 
-## 8. Publication sur Hugging Face (dépôt privé)
+## 8. Version Hugging Face : historique publié, annuelle à publier
 
-Le jeu de référence a déjà été publié sur le dépôt privé :
+La version `v1.0.0` est [**déjà publiée**](https://huggingface.co/datasets/YlanHARRAULT/rte-eco2mix-regional-2025/tree/v1.0.0)
+(**36 Parquet, 51 816 observations**).
+La version annuelle `v1.1.0` est **préparée mais non publiée** :
+**144 Parquet, 210 216 observations**. Sa [Dataset Card](huggingface_dataset_card.md)
+est à jour dans GitHub.
 
-[**YlanHARRAULT/rte-eco2mix-regional-2025 — v1.0.0**](https://huggingface.co/datasets/YlanHARRAULT/rte-eco2mix-regional-2025/tree/v1.0.0)
-
-**Si on réutilise seulement cette version, inutile de republier.**
-La nouvelle publication est une opération distincte et explicite.
-
-Pré-vérifier localement (ne demande aucun jeton) :
+Pré-vérification locale **sans publication ni jeton** :
 
 ```powershell
 $repoHF = "YlanHARRAULT/rte-eco2mix-regional-2025"
 py scripts\publish\publish_hf.py --repo-id $repoHF
 ```
 
-Pour **une nouvelle publication validée**, obtenir un jeton HF ayant
-les droits d'écriture, puis l'entrer sans l'afficher :
+**Attention : le script actuel refuse d'écrire dans un dépôt HF public.**
+Le dépôt a pu être rendu public pour le rendu ; vérifier sa visibilité
+avant toute tentative. Aucune visibilité n'est changée par cette documentation.
+
+Pour une **future publication expressément validée** de `v1.1.0`,
+si le dépôt est compatible avec le script, saisir un jeton d'écriture
+sans l'afficher :
 
 ```powershell
 $secret = Read-Host "Jeton Hugging Face (masque)" -AsSecureString
@@ -243,24 +264,18 @@ $env:HF_TOKEN = [System.Net.NetworkCredential]::new("", $secret).Password
 Remove-Variable secret
 ```
 
-Publication : `--publish` déclenche la création d'un dépôt privé si besoin,
-l'envoi des Parquet via `HfApi.upload_folder()`, la Dataset Card et le tag.
-**Le tag `v1.0.0` existe déjà : ne pas le réutiliser.**
+Commande **à ne lancer qu'après validation**, conservée pour la suite :
 
 ```powershell
-# Exemple UNIQUEMENT pour un futur lot validé et une Dataset Card mise à jour :
 py scripts\publish\publish_hf.py --repo-id $repoHF --tag v1.1.0 --publish
 Remove-Item Env:HF_TOKEN -ErrorAction SilentlyContinue
 ```
 
-Avant tout nouveau tag, **actualiser et relire**
-[`docs/huggingface_dataset_card.md`](huggingface_dataset_card.md),
-car elle décrit aujourd'hui les chiffres/périodes de la v1.0.0.
-Le script refuse un dépôt public et un tag déjà existant.
+Le script effectue `HfApi.upload_folder()`, publie la Dataset Card,
+crée et vérifie le nouveau tag. **Ne pas réutiliser `v1.0.0`.**
 
-Pour consommer la version déjà publiée, s'authentifier auprès de
-Hugging Face puis, après `py -m pip install datasets` (bibliothèque
-optionnelle de **lecture**, pas nécessaire au pipeline de publication) :
+Lecture de `v1.0.0` existante avec la bibliothèque optionnelle
+`datasets` et un compte autorisé si le dépôt est privé :
 
 ```python
 from datasets import load_dataset
@@ -275,8 +290,9 @@ print(ds["train"].num_rows)
 
 ## 9. Collecte incrémentale : ajouter un mois disponible
 
-**À utiliser après le jeu historique 2025-01 → 2025-03**, pour les données
-postérieures rendues disponibles sur l'API consolidée/définitive.
+**À utiliser après le jeu historique 2025-01 → 2025-03**. Après le
+rattrapage annuel, l'état local se trouve normalement à `2025-12` et
+les prochains appels traiteront des mois ultérieurs, non une nouvelle fois 2025.
 
 ```powershell
 # Test pilote d'une seule région (n'avance pas le suivi global) :
@@ -285,7 +301,10 @@ py scripts\ingest\collect_incremental.py --region 44
 # Une nouvelle période complète pour les 12 régions :
 py scripts\ingest\collect_incremental.py
 
-# Éventuellement rattraper trois périodes complètes consécutives :
+# Rattrapage d'avril à décembre 2025 : UNIQUEMENT depuis l'état 2025-03 :
+py scripts\ingest\collect_incremental.py --nb-mois 9
+
+# Autre exemple : trois prochains mois disponibles :
 py scripts\ingest\collect_incremental.py --nb-mois 3
 ```
 
@@ -305,15 +324,14 @@ Après une collecte incrémentale réussie :
 
 ```powershell
 py scripts\transform\transform_rte.py
-py -m pytest -v
+py -m pytest tests -v
 py scripts\load\load_postgres.py --dry-run
 ```
 
 Puis, si la connexion SQL est configurée, relancer le chargeur
 (`py scripts\load\load_postgres.py`) qui fait un UPSERT sur les lignes
-déjà présentes. Pour Hugging Face, **préparer une nouvelle version**, mettre
-à jour la Dataset Card et publier avec un **nouveau tag** (par exemple
-`v1.1.0`) uniquement après validation.
+déjà présentes. Pour Hugging Face, la Card GitHub est maintenant
+préparée pour `v1.1.0` : ne publier ce nouveau tag qu'après validation.
 
 **Limites :** la collecte incrémentale est déclenchée **manuellement** :
 aucun planificateur automatique ni workflow GitHub Actions n'est configuré.

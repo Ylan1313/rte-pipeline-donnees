@@ -44,8 +44,9 @@ c'est attendu : `data/raw/` et `data/processed/` sont **ignorés par Git**.
 
 Récupérer les données à partir d'une **sauvegarde locale**, ou refaire
 la collecte puis la transformation si la source est toujours accessible.
-Les 51 816 lignes déjà chargées sur Supabase ne sont **pas supprimées**
-par le téléchargement d'un nouveau ZIP.
+Les **210 216 lignes** déjà chargées sur Supabase après l'extension
+annuelle ne sont pas supprimées par le téléchargement d'un nouveau ZIP.
+Le jeu annuel compte **144 Parquet**, contre 36 pour l'historique.
 
 **Dossier `data/processed/` vide :**
 
@@ -163,13 +164,15 @@ Ne jamais envoyer de jeton dans un message ou un commit.
 il manque explicitement `--publish` ; la pré-vérification est locale
 et sûre, sans appel réseau.
 
-**Le tag `v1.0.0` existe déjà :** comportement voulu. Pour un nouveau
-lot, préparer **une nouvelle version**, mettre la Dataset Card à jour,
-puis publier avec un **nouveau tag** tel que `--tag v1.1.0`.
+**Le tag `v1.0.0` existe déjà :** c'est normal. Le jeu annuel préparé
+pour `v1.1.0` contient **144 fichiers et 210 216 lignes**, mais
+n'est **pas encore publié**. Attendre la validation avant tout nouveau tag.
 Ne jamais modifier un tag existant pour dissimuler un changement.
 
-**Impossible de voir la page du dataset :** son dépôt est privé.
-Se connecter au compte Hugging Face autorisé. Le lien du jeu de référence
+**Impossible de voir la page du dataset :** vérifier la visibilité du
+jeu et les autorisations du compte. **Le script refuse un dépôt public** ;
+ne pas relancer `--publish` avant de résoudre cet éventuel blocage.
+Le lien du jeu historique
 est : [RTE — v1.0.0](https://huggingface.co/datasets/YlanHARRAULT/rte-eco2mix-regional-2025/tree/v1.0.0).
 
 **Fichiers en trop déjà sur le Hub :** le script refuse d'effacer
